@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Peta Provinsi Indonesia</title>
+
+    <!-- leaflet css -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* header navbar */
+        header {
+            background-color: #1f4e79;
+            color: #ffffff;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #163857;
+            z-index: 1000;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-burger {
+            background-color: transparent;
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 4px;
+            padding: 6px 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s ease;
+        }
+
+        .btn-burger:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .header-badge {
+            font-size: 12px;
+            background-color: #163857;
+            padding: 4px 10px;
+            border-radius: 12px;
+            color: #e2e8f0;
+        }
+
+        /* layout utama */
+        .main-container {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            position: relative;
+        }
+
+        /* sidebar daftar provinsi */
+        .sidebar {
+            width: 320px;
+            background-color: #ffffff;
+            border-right: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            transition: margin-left 0.25s ease;
+            z-index: 500;
+        }
+
+        .sidebar.collapsed {
+            margin-left: -320px;
+        }
+
+        .sidebar-search {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+        }
+
+        .sidebar-search input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .sidebar-search input:focus {
+            border-color: #0284c7;
+        }
+
+        .provinsi-list {
+            flex: 1;
+            overflow-y: auto;
+            list-style: none;
+        }
+
+        .provinsi-item {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .provinsi-item:hover {
+            background-color: #f0f9ff;
+        }
+
+        .provinsi-item.active {
+            background-color: #e0f2fe;
+            border-left: 4px solid #0284c7;
+        }
+
+        .provinsi-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .provinsi-meta {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .empty-state {
+            padding: 16px;
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        .error-box {
+            margin: 12px;
+            padding: 10px 12px;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        /* peta leaflet */
+        #map {
+            flex: 1;
+            height: 100%;
+            width: 100%;
+        }
+
+        .custom-map-pin {
+            background: transparent;
+            border: none;
+        }
+
+        .popup-info {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #1e293b;
+        }
+
+        .popup-info h4 {
+            margin: 0 0 6px 0;
+            font-size: 14px;
+            color: #1f4e79;
+            border-bottom: 2px solid #38bdf8;
+            padding-bottom: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                width: 270px;
+            }
+
+            .sidebar.collapsed {
+                margin-left: -270px;
+            }
+        }
+    </style>
+
+    <!-- leaflet js -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+
+<body>
+    <header>
+        <div class="header-left">
+            <button id="btn-toggle-sidebar" class="btn-burger" type="button" title="Toggle Daftar Provinsi">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <h1>Peta Provinsi Indonesia</h1>
+        </div>
+        <span class="header-badge">Total: {{ total_provinsi }} Provinsi</span>
+    </header>
+
+    <div class="main-container">
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-search">
+                <input id="search-provinsi" type="text" placeholder="Cari nama provinsi...">
+            </div>
+
+            {% if error_msg %}
+            <div class="error-box">
+                Gagal memuat data database: {{ error_msg }}
+            </div>
+            {% endif %}
+
+            <ul id="provinsi-list" class="provinsi-list">
+                {% for prov in provinsi_list %}
+                <li class="provinsi-item" data-id="{{ prov.id }}">
+                    <div class="provinsi-name">{{ prov.name }}</div>
+                    <div class="provinsi-meta">ID: {{ prov.id }} &middot; {{ prov.latitude }}, {{ prov.longitude }}</div>
+                </li>
+                {% empty %}
+                <li class="empty-state">Belum ada data provinsi di tabel <code>provinces</code>.</li>
+                {% endfor %}
+            </ul>
+        </aside>
+
+        <div id="map"></div>
+    </div>
+
+    <!-- data provinsi json dari django view -->
+    <script id="provinsi-data" type="application/json">{{ provinsi_json|safe }}</script>
+
+    <script>
+        const provinsiData = JSON.parse(document.getElementById("provinsi-data").textContent || "[]");
+
+        // inisialisasi peta indonesia
+        const batasIndonesia = [[-11.5, 94.5], [6.5, 141.5]];
+        const map = L.map("map", {
+            minZoom: 4,
+            maxBounds: [[-18, 88], [16, 148]],
+            maxBoundsViscosity: 0.4
+        }).fitBounds(batasIndonesia);
+
+        // basemap pilihan
+        const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        const satelit = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+        );
+
+        const esriStreet = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+            { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+        );
+
+        // icon pin biru muda
+        const iconBiruMuda = L.divIcon({
+            className: "custom-map-pin",
+            html: `
+                <svg width="26" height="38" viewBox="0 0 28 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));">
+                    <path d="M14 0C6.268 0 0 6.268 0 14C0 24.5 14 42 14 42C14 42 28 24.5 28 14C28 6.268 21.732 0 14 0Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/>
+                    <circle cx="14" cy="14" r="5" fill="#ffffff"/>
+                </svg>
+            `,
+            iconSize: [26, 38],
+            iconAnchor: [13, 38],
+            popupAnchor: [0, -34]
+        });
+
+        // render marker semua provinsi dari database
+        const provinsiLayer = L.layerGroup().addTo(map);
+        const markerById = {};
+
+        provinsiData.forEach((prov) => {
+            const marker = L.marker([prov.latitude, prov.longitude], { icon: iconBiruMuda })
+                .bindPopup(`
+                    <div class="popup-info">
+                        <h4>${prov.name}</h4>
+                        <div><b>ID:</b> ${prov.id}</div>
+                        <div><b>Nama Alternatif:</b> ${prov.alt_name}</div>
+                        <div><b>Koordinat:</b> ${prov.latitude}, ${prov.longitude}</div>
+                    </div>
+                `);
+            marker.addTo(provinsiLayer);
+            markerById[String(prov.id)] = { marker, data: prov };
+        });
+
+        // kontrol layer basemap dan marker
+        L.control.layers(
+            {
+                "OpenStreetMap": osm,
+                "Citra Satelit (Esri)": satelit,
+                "Esri Street": esriStreet
+            },
+            { "Titik Provinsi": provinsiLayer }
+        ).addTo(map);
+
+        L.control.scale({ imperial: false }).addTo(map);
+
+        // toggle sidebar
+        const sidebar = document.getElementById("sidebar");
+        document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
+            sidebar.classList.toggle("collapsed");
+            setTimeout(() => map.invalidateSize(), 260);
+        });
+
+        // klik item sidebar -> zoom ke provinsi dan buka popup
+        const listItems = document.querySelectorAll(".provinsi-item");
+        listItems.forEach((item) => {
+            item.addEventListener("click", () => {
+                const provId = item.getAttribute("data-id");
+                const entry = markerById[provId];
+                if (!entry) return;
+
+                listItems.forEach((el) => el.classList.remove("active"));
+                item.classList.add("active");
+
+                map.flyTo([entry.data.latitude, entry.data.longitude], 7, { duration: 0.7 });
+                entry.marker.openPopup();
+            });
+        });
+
+        // filter pencarian provinsi di sidebar
+        const searchInput = document.getElementById("search-provinsi");
+        searchInput.addEventListener("input", () => {
+            const keyword = searchInput.value.trim().toLowerCase();
+            listItems.forEach((item) => {
+                const nameText = item.querySelector(".provinsi-name").textContent.toLowerCase();
+                item.style.display = nameText.includes(keyword) ? "" : "none";
+            });
+        });
+    </script>
+</body>
+
+</html>
