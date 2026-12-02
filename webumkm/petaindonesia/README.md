@@ -26,11 +26,20 @@ Di modul ini, ada beberapa halaman peta yang dibuat bertahap dari materi dasar s
   * **Pencarian Cepat:** Cukup ketik nama provinsi di kotak pencarian sidebar, daftarnya langsung terfilter.
   * **Pilihan Peta Dasar:** Bisa beralih antara peta jalan (OpenStreetMap) dan citra satelit (Esri Satellite).
 
-### 3. Peta Objek Dasar Leaflet (`/petakampus/`)
+### 3. Peta Provinsi & Kabupaten/Kota Berbasis PostgreSQL (`/provinsi/` & `/kabkota/`)
+* **Tujuan Praktikum:** Menghubungkan model Django (`Provinsi` & `Kabkota`) ke database PostgreSQL (`dbwebgis`), mendaftarkannya ke Django Admin, dan menampilkannya secara dinamis di peta Leaflet.
+* **Tabel Database:**
+  * `provinces` (model `Provinsi`): 34 provinsi se-Indonesia.
+  * `regencies` (model `Kabkota`): 514 kabupaten/kota dengan *ForeignKey* ke `provinces(id)`.
+* **Fitur Utama:**
+  * `/provinsi/` : Menampilkan 34 titik provinsi dari PostgreSQL dengan pencarian dan auto-zoom.
+  * `/kabkota/` : Menampilkan 514 titik kabupaten/kota dari PostgreSQL dengan **filter dropdown per provinsi**, pencarian, dan auto-zoom wilayah.
+
+### 4. Peta Objek Dasar Leaflet (`/petakampus/`)
 * **Tujuan Praktikum:** Memahami objek-objek visual dasar yang ada di Leaflet.js.
 * **Fitur:** Menampilkan titik penanda (*Marker*), lingkaran radius area (*Circle*), bidang datar segitiga (*Polygon*), dan kotak pesan info (*Popup*).
 
-### 4. Peta Dasar Nasional (`/petasatu/`) & Peta Jabodetabek (`/petadua/`)
+### 5. Peta Dasar Nasional (`/petasatu/`) & Peta Jabodetabek (`/petadua/`)
 * `/petasatu/` : Peta navigasi dasar Indonesia dengan koordinat klik dan layer satelit.
 * `/petadua/` : Menampilkan batas poligon wilayah Jakarta, Bogor, Depok, Tangerang, Tangsel, dan Bekasi beserta data luas dan jumlah penduduknya.
 
@@ -55,11 +64,15 @@ static/json/
 ```text
 petaindonesia/
 ├── templates/petaindonesia/       # File tampilan HTML tiap halaman peta
+│   ├── provinsi.html              # Template peta titik 34 provinsi (PostgreSQL)
+│   ├── kabkota.html               # Template peta titik 514 kab/kota (PostgreSQL)
 │   ├── petani_jawa.html           # Template peta tematik petani Jawa
-│   ├── peta_provinsi.html         # Template peta 34 provinsi Indonesia
+│   ├── peta_provinsi.html         # Template peta 34 provinsi Indonesia (GeoJSON)
 │   ├── petakampus.html            # Template latihan objek dasar Leaflet
 │   ├── petasatu.html              # Template peta dasar
 │   └── petadua.html               # Template peta Jabodetabek
+├── models.py                      # Model ORM Provinsi (provinces) & Kabkota (regencies)
+├── admin.py                       # Registrasi model Provinsi & Kabkota ke Django Admin
 ├── view_peta.py                   # File Python fungsi pemanggil masing-masing template
 └── urls.py                        # Pengaturan alamat URL untuk tiap halaman peta
 ```
